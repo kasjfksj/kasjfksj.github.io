@@ -11,7 +11,7 @@ profile:
   more_info: >
     <p>Contact: xiaol66@uci.edu</p>
     <p>GitHub: <a href = "https://github.com/kasjfksj"> A X.Lee</a></p>
-    [CV](assets/CV.pdf), [Transcript](assets/Transcript.pdf)
+    [CV](assets/Xiaoyang-CV.pdf), [Transcript](assets/transcript.pdf)
 
 ---
 I'm an undergraduate student double-majoring in Computer Science and Mathematics at the University of California, Irvine (UCI).
