@@ -32,7 +32,7 @@ No single metric captures all three. For images, the standard metric is the Fré
 
 Alaa et al. (2022) observe that fidelity and diversity can be perfect for a model that merely copies its training data, and therefore measure generalization separately, as the fraction of generated samples that are novel and not copied, which places a model on a continuous scale between full memorization and full generalization.
 
-Yoon et al. (2023), in *Diffusion Probabilistic Models Generalize when They Fail to Memorize*, show that whether a diffusion model generalizes or memorizes is governed by its capacity relative to the training set, in that a model generalizes when it lacks the capacity to memorize. I instead want to understand how a single model moves between the two extremes over the course of training.
+Yoon et al. (2023), in *Diffusion Probabilistic Models Generalize when They Fail to Memorize*, show that whether a diffusion model generalizes or memorizes is governed by its capacity relative to the training set, in that a model generalizes when it lacks the capacity to memorize. We instead ask how a single model moves between the two extremes over the course of training.
 
 ## Problem Setup
 
@@ -82,7 +82,7 @@ and the training set consists of four points on it, with $$x \in \{-1, -0.5, 0.5
 
 <!-- TODO: state the architecture, noise schedule, optimizer, and number of samples used for this experiment. -->
 
-{% include figure.liquid path="assets/img/generalization/curvature_samples.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Samples (orange) at different training steps (columns) for different values of $a$ (rows). The gray curve is $y = 1 - ax^2$, and the stars mark the four training points." %}
+{% include figure.liquid path="assets/img/generalization/curvature_samples.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 1. Samples (orange) at different training steps (columns) for different values of $a$ (rows). The gray curve is $y = 1 - ax^2$, and the stars mark the four training points." %}
 
 **Step 900.** The samples form a diffuse cloud around the curve. The model has captured the approximate location of the data but not its shape.
 
@@ -90,7 +90,7 @@ and the training set consists of four points on it, with $$x \in \{-1, -0.5, 0.5
 
 **Steps 7000 and 9000.** With further training, the sampling distribution moves toward the training points gradually. Take $$a = 0.376$$. At step 5000 the samples form a nearly continuous band along the parabola. At step 7000 the density has increased near the four training points and decreased between them. At step 9000 most of the mass lies in four compact clusters around the training points, and only a small number of samples remain on the curve between them. The other rows show the same progression, at different rates.
 
-Two observations follow from the figure. First, at intermediate steps the samples lie on the curve that supports the data, including between the training points, so the model represents the curve and not only the four points. Second, the departure from this behavior is continuous: probability mass leaves the regions between the training points and accumulates around them progressively, with no abrupt switch. Over the course of training, generalization and memorization therefore lie on a single continuum. This is compatible with the result of Yoon et al., which concerns the final model as a function of data size and capacity: the experiment here holds both fixed and varies only the training time.
+Two observations follow from Figure 1. First, at intermediate steps the samples lie on the curve that supports the data, including between the training points, so the model represents the curve and not only the four points. Second, the departure from this behavior is continuous: probability mass leaves the regions between the training points and accumulates around them progressively, with no abrupt switch. Over the course of training, generalization and memorization therefore lie on a single continuum. This is compatible with the result of Yoon et al., which concerns the final model as a function of data size and capacity: the experiment here holds both fixed and varies only the training time.
 
 The curve in this example is an instance of a data manifold. The next section makes this notion precise and uses it to explain why the intermediate samples are novel.
 
@@ -108,7 +108,7 @@ Under this assumption, a novel sample is a point of $$\mathcal{M}$$ that is not 
 
 ## Assessing Whether the Model Has Learned the Geometry
 
-In two dimensions the answer can be read from the figure. For real data, whose ambient dimension is in the thousands or more, direct visualization is not possible.
+In two dimensions the answer can be read from Figure 1. For real data, whose ambient dimension is in the thousands or more, direct visualization is not possible.
 
 A common alternative is to project the data and the samples to two or three dimensions, for example with PCA, and compare their distributions. This approach cannot certify that the geometry has been learned. Agreement in a particular projection constrains the distributions only along the chosen directions. A projection can exist in which the sample distribution and the data distribution coincide, even though they differ in the full space. Conversely, the choice of projection is arbitrary and can inadvertently hide the discrepancy.
 
@@ -134,7 +134,7 @@ $$
 
 where $$\pi_{\mathcal{M}}$$ denotes the orthogonal projection onto $$\mathcal{M}$$. [Stanczuk et al. (2024)](https://proceedings.mlr.press/v235/stanczuk24a.html) prove that, as the noise level decreases, the score points toward the manifold, so that it approximates the normal space of $$\mathcal{M}$$. By Tweedie's formula, $$\nabla_x \log p_\sigma(x) = (D(x, \sigma) - x)/\sigma^2$$, so this is equivalent to $$D(x, \sigma) \approx \pi_{\mathcal{M}}(x)$$. The correction $$D(x, \sigma) - x$$ is then normal to the manifold: the denoiser removes the normal component of the noise and leaves the tangential component unchanged. This agrees with [Kadkhodaie et al. (2024)](https://arxiv.org/abs/2310.02557), who observe that for small noise an optimal denoiser projects a noisy image onto the tangent space of the manifold.
 
-The same approximation determines the Jacobian $$J(x) = \partial D(x, \sigma) / \partial x$$. The map $$\pi_{\mathcal{M}}$$ is locally the identity along tangent directions and constant along normal directions, so $$J(x)$$ approximates the orthogonal projector onto the tangent space $$T_{x_0}\mathcal{M}$$. It should therefore be symmetric, with $$d$$ eigenvalues equal to $$1$$ (directions along the manifold) and the remaining $$D - d$$ eigenvalues equal to $$0$$ (normal directions).
+The same approximation determines the Jacobian $$J(x) = \partial D(x, \sigma) / \partial x$$. The map $$\pi_{\mathcal{M}}$$ is locally the identity along tangent directions and constant along normal directions, so $$J(x)$$ approximates the orthogonal projector onto the tangent space $$T_{x_0}\mathcal{M}$$. It is therefore symmetric, with $$d$$ eigenvalues equal to $$1$$ (directions along the manifold) and the remaining $$D - d$$ eigenvalues equal to $$0$$ (normal directions).
 
 The memorizing solution behaves differently. For $$D^\star$$, the Jacobian is the posterior covariance of the training points divided by $$\sigma^2$$,
 
@@ -162,7 +162,27 @@ We define the estimated dimension as $$\hat{k} = \arg\min_k E(k)$$. Increasing $
 
 For a model that has learned a $$d$$-dimensional manifold, $$\hat{k} \approx d$$. For a model that has memorized, $$\hat{k} \to 0$$. Tracked over training, $$\hat{k}$$ is the quantitative counterpart of the sample plots in the low-dimensional example.
 
-### Protocol
+### Validation on Manifolds of Known Dimension
+
+Before applying the diagnostic to MNIST, whose manifold dimension is unknown, we test it on data whose dimension is known exactly. In each case a diffusion model is trained on samples from the manifold, and the Jacobian of the denoiser is evaluated at $$t = 0.005$$ as described below. <!-- TODO: state the architecture and optimizer; define precisely how the "exact denoiser" in Figures 2 to 4 is computed; confirm that "noise 0.05" is the standard deviation of Gaussian noise added to the data in the ambient space. -->
+
+**Special orthogonal group.** The data are $$n \times n$$ rotation matrices, the group $$\mathrm{SO}(n)$$, embedded in $$\mathbb{R}^{n^2}$$. Its dimension is $$d = n(n-1)/2$$: for $$n = 5$$ this is $$d = 10$$ in an ambient dimension of $$D = 25$$, and for $$n = 20$$ it is $$d = 190$$ in $$D = 400$$. The models are trained for 40,000 steps on 20,000 samples. Figures 2 and 3 show the averaged $$E(k)$$ of the learned denoiser, together with that of the exact denoiser as a reference. In both cases the minimizer of the learned curve coincides with the true dimension, $$\hat{k} = 10$$ for $$\mathrm{SO}(5)$$ and $$\hat{k} = 190$$ for $$\mathrm{SO}(20)$$. The minimum is not zero, even for the exact denoiser: at this noise level it is about 0.06 for $$\mathrm{SO}(5)$$ and about 5 for $$\mathrm{SO}(20)$$, so the Jacobian is not an exact projector even in the ideal case. The minimum of the learned denoiser is higher, about 0.25 and 9, but it is located at the same $$k$$.
+
+{% include figure.liquid path="assets/img/generalization/SO_5__noise0.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 2. $\mathrm{SO}(5)$ ($d = 10$, ambient dimension 25), noiseless data. Averaged $E(k)$ at $t = 0.005$ for the learned denoiser (solid) and the exact denoiser (dotted), on a logarithmic scale. The dashed line marks the true dimension." %}
+
+{% include figure.liquid path="assets/img/generalization/SO_20__noise0.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 3. $\mathrm{SO}(20)$ ($d = 190$, ambient dimension 400), noiseless data. Same quantities as in Figure 2." %}
+
+**Noisy data.** To test robustness, Gaussian noise with standard deviation 0.05 is added to the $$\mathrm{SO}(20)$$ samples. The estimate remains $$\hat{k} = 190$$ (Figure 4), but the minimum is shallower than in the noiseless case, about 34 against 9, and the learned curve rises only slowly beyond the minimizer, so the minimum is less distinct. With larger noise the estimate becomes incorrect. <!-- TODO: add a figure with larger noise and state the noise levels at which the estimate fails. -->
+
+{% include figure.liquid path="assets/img/generalization/SO_20__noise0_05.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 4. $\mathrm{SO}(20)$ with Gaussian noise of standard deviation 0.05 added to the data. Same quantities as in Figure 2." %}
+
+**A union of manifolds.** Real data need not have a single dimension. Because $$J$$ is evaluated at individual points, the estimator should return the local dimension at each of them. To test this, we place two manifolds in a three-dimensional ambient space: the surface of a donut ($$d = 2$$) and a circle ($$d = 1$$) lying inside it. A single model is trained on points from both, and $$E(k)$$ is averaged separately over the points on each manifold at 10 stages of training (Figure 5).
+
+At the first stage, $$E(k) = 3 - k$$ for both sets, which means $$J = I$$ and $$\hat{k}$$ equals the ambient dimension 3. As training proceeds, the minimizer moves to the local dimension. For the donut, $$\hat{k}$$ is 3 at the second stage and 2 from then on. For the circle, $$\hat{k}$$ is 2 at the second stage and 1 from then on. In the final stages, $$E(0) \approx 2$$ for the donut and $$E(0) \approx 1$$ for the circle, which are the values $$\|P\|_F^2 = d$$ of a rank-$$d$$ projector, and the minimum is close to zero. The same network therefore reports dimension 2 at points on the donut and dimension 1 at points on the circle.
+
+{% include figure.liquid path="assets/img/generalization/donut_circle.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 5. Local dimension estimation for a donut surface ($d = 2$, left) and a circle inside it ($d = 1$, right) in $\mathbb{R}^3$. Each curve is the averaged $E(k)$ at one of 10 training stages at $t = 0.005$, colored by training step. Stars mark the minimizer $\hat{k}$." %}
+
+### MNIST: Protocol
 
 We apply the diagnostic to a class-conditional diffusion model trained on MNIST. The network predicts the noise $$\boldsymbol{\epsilon}$$, with $$x_t = \sqrt{\bar\alpha_t}\, x_0 + \sqrt{1 - \bar\alpha_t}\, \boldsymbol{\epsilon}$$. Writing $$x_\sigma = x_t / \sqrt{\bar\alpha_t}$$ with $$\sigma^2 = (1 - \bar\alpha_t)/\bar\alpha_t$$, the denoiser is $$D = (x_t - \sqrt{1 - \bar\alpha_t}\, \epsilon_\theta(x_t))/\sqrt{\bar\alpha_t}$$ and its Jacobian is
 
@@ -179,30 +199,25 @@ The procedure is as follows:
 
 Results are reported per digit, since the model is class-conditional and each digit has its own manifold.
 
-### Results
+### MNIST: Results
 
 We apply the protocol at noise level $$t = 0.005$$ to two MNIST models: one in the generalizing regime and one overfit to its training subset. <!-- TODO: for each model, state the training subset size, number of epochs, and the evidence (sample quality, nearest-neighbor distance to the training set) that defines "generalizing" and "overfit". -->
 
-**Generalizing model.** For every digit, the leading eigenvalues of the symmetrized Jacobian form a plateau at 1, followed by a decay to 0 over the remaining directions (Figure 1, left). The distance $$E(k)$$ has a clear minimum at an intermediate $$k$$ (Figure 1, right), so $$\hat{k}$$ is far below the ambient dimension of 784. It ranges from 61 for digit 1 to 133 for digit 0 (Figure 2). In Figure 2, $$\hat{k}$$ falls where the mean spectrum crosses $$1/2$$, as implied by $$\hat{k} = \#\{i : \lambda_i > 1/2\}$$.
+**Generalizing model.** For every digit, the leading eigenvalues of the symmetrized Jacobian form a plateau at 1, followed by a decay to 0 over the remaining directions (Figure 6, left). The distance $$E(k)$$ has a clear minimum at an intermediate $$k$$ (Figure 6, right), so $$\hat{k}$$ is far below the ambient dimension of 784. It ranges from 61 for digit 1 to 133 for digit 0 (Figure 7). In Figure 7, $$\hat{k}$$ falls where the mean spectrum crosses $$1/2$$, as implied by $$\hat{k} = \#\{i : \lambda_i > 1/2\}$$.
 
-{% include figure.liquid path="assets/img/generalization/MNIST_generalize.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Generalizing model at $t = 0.005$. Left: eigenvalues of the symmetrized denoiser Jacobian, one curve per digit. Right: squared distance $E(k)$ to the nearest rank-$k$ orthogonal projector, on a logarithmic scale." %}
+{% include figure.liquid path="assets/img/generalization/MNIST_generalize.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 6. Generalizing model at $t = 0.005$. Left: eigenvalues of the symmetrized denoiser Jacobian, one curve per digit. Right: squared distance $E(k)$ to the nearest rank-$k$ orthogonal projector, on a logarithmic scale." %}
 
 <!-- TODO: state what the shaded bands in the next figure represent (for example, the spread across the $n$ images of each digit). -->
 
-{% include figure.liquid path="assets/img/generalization/MNIST_align_plot.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Generalizing model at $t = 0.005$, per digit. Blue: eigenvalues of the symmetrized Jacobian. Orange: $E(k)$ (right axis). Red dashed line: the estimate $\hat{k}$." %}
+{% include figure.liquid path="assets/img/generalization/MNIST_align_plot.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 7. Generalizing model at $t = 0.005$, per digit. Blue: eigenvalues of the symmetrized Jacobian. Orange: $E(k)$ (right axis). Red dashed line: the estimate $\hat{k}$." %}
 
-The Jacobian is nevertheless not an exact projector. The transition from 1 to 0 is gradual, and a small number of leading eigenvalues exceed 1, reaching about 1.5 to 2 (Figure 1, left). As a result, the minimum of $$E(k)$$ lies between roughly 7 and 17 and not near zero.
+The Jacobian is nevertheless not an exact projector. The transition from 1 to 0 is gradual, and a small number of leading eigenvalues exceed 1, reaching about 1.5 to 2 (Figure 6, left). As a result, the minimum of $$E(k)$$ lies between roughly 7 and 17 and not near zero.
 
-**Overfit model.** The spectrum of the overfit model is qualitatively different (Figure 3). There is no plateau at 1: the largest eigenvalue is about 0.57, the next are below 0.4, and the spectrum reaches 0 within roughly 150 directions. The distance $$E(k)$$ increases with $$k$$ from its value at $$k = 0$$, so $$\hat{k}$$ is at most 1 and the best-fitting projector is essentially zero. This is the behavior predicted for $$J^\star$$, which vanishes as the weights concentrate on a training point.
+**Overfit model.** The spectrum of the overfit model is qualitatively different (Figure 8). There is no plateau at 1: the largest eigenvalue is about 0.57, the next are below 0.4, and the spectrum reaches 0 within roughly 150 directions. The distance $$E(k)$$ increases with $$k$$ from its value at $$k = 0$$, so $$\hat{k}$$ is at most 1 and the best-fitting projector is essentially zero. This is the behavior predicted for $$J^\star$$, which vanishes as the weights concentrate on a training point.
 
-{% include figure.liquid path="assets/img/generalization/MNIST_overfit.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Overfit model at $t = 0.005$. Left: eigenvalues of the symmetrized denoiser Jacobian, one curve per digit. Right: squared distance $E(k)$ to the nearest rank-$k$ orthogonal projector." %}
+{% include figure.liquid path="assets/img/generalization/MNIST_overfit.png" class="img-fluid rounded z-depth-1" zoomable=true caption="Figure 8. Overfit model at $t = 0.005$. Left: eigenvalues of the symmetrized denoiser Jacobian, one curve per digit. Right: squared distance $E(k)$ to the nearest rank-$k$ orthogonal projector." %}
 
 Between the two models, $$\hat{k}$$ drops from the range 61 to 133 to at most 1, which is the collapse in dimension that the transition from the manifold to the training points implies.
 
 <!-- TODO: add the evolution of k_hat over training steps (proj_dim.png), as the quantitative counterpart of the parabola sample plots. -->
 
-### Open Questions
-
-- **Choice of noise level.** The noise level must be small enough that the manifold is approximately flat over the perturbation scale, but large enough that the network is accurate at that level.
-- **No reference dimension.** The dimension of the MNIST manifold is unknown, so $$\hat{k}$$ is interpreted through its change over training and across digits and not against a ground truth. A check on data of known dimension, such as the parabola above, would calibrate the estimate.
-- **Threshold.** The estimator counts eigenvalues above $$1/2$$. The MNIST spectra decay gradually around this value instead of showing a sharp gap, so the sensitivity of $$\hat{k}$$ to the threshold remains to be examined.
