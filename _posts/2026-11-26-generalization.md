@@ -2,7 +2,7 @@
 layout: post
 title: Diffusion Models Learn the Manifold Before They Memorize
 date: 2026-11-28 14:50:12
-description: The exact minimizer of the denoising objective reproduces the training set, yet trained diffusion models generate novel samples. We examine this discrepancy through the geometry of the data manifold and propose a diagnostic, based on the Jacobian of the denoiser, for whether a model has learned that geometry.
+description: The optimal denoiser memorizes its training set, yet trained diffusion models generate new samples. A look at why, through the geometry of the data manifold.
 categories: AI
 giscus_comments: true
 tabs: true
@@ -28,9 +28,11 @@ The goal of a generative model is not to reproduce its training set. Given sampl
 - **Diversity**: the samples cover the variability present in the data.
 - **Novelty**: the samples are not close to any training example.
 
-No single metric captures all three. For images, the standard metric is the Fréchet Inception Distance (FID), which compares feature statistics of real and generated samples. It mainly reflects fidelity and diversity and cannot detect whether generated samples duplicate training images, so novelty must be assessed separately. The failure of novelty is memorization: the model reproduces its training examples instead of generating new ones. Prior work often treats memorization and generalization as a dichotomy. Yoon et al., in *Diffusion Probabilistic Models Generalize when They Fail to Memorize*, argue that the two are mutually exclusive. We return to this view later, since the experiment below suggests a more gradual picture.
+No single metric captures all three. For images, the standard metric is the Fréchet Inception Distance (FID), which compares feature statistics of real and generated samples. It does not test whether generated samples are copies of training images, so novelty must be assessed separately. The failure of novelty is memorization: the model reproduces its training examples instead of generating new ones.
 
-The formulation of Alaa et al. (2022) makes the distinction geometric. It considers the support of the real distribution $$\mathbb{P}_r$$ and the support of the synthetic distribution $$\mathbb{P}_g$$. A desirable sample is authentic and high-quality, meaning that it lies within the support of $$\mathbb{P}_r$$, while not coinciding with a training point.
+Alaa et al. (2022) observe that fidelity and diversity can be perfect for a model that merely copies its training data, and therefore measure generalization separately, as the fraction of generated samples that are novel and not copied, which places a model on a continuous scale between full memorization and full generalization.
+
+Yoon et al. (2023), in *Diffusion Probabilistic Models Generalize when They Fail to Memorize*, show that whether a diffusion model generalizes or memorizes is governed by its capacity relative to the training set, in that a model generalizes when it lacks the capacity to memorize. I instead want to understand how a single model moves between the two extremes over the course of training.
 
 ## Problem Setup
 
@@ -88,7 +90,7 @@ and the training set consists of four points on it, with $$x \in \{-1, -0.5, 0.5
 
 **Steps 7000 and 9000.** With further training, the sampling distribution moves toward the training points gradually. Take $$a = 0.376$$. At step 5000 the samples form a nearly continuous band along the parabola. At step 7000 the density has increased near the four training points and decreased between them. At step 9000 most of the mass lies in four compact clusters around the training points, and only a small number of samples remain on the curve between them. The other rows show the same progression, at different rates.
 
-Two observations follow from the figure. First, at intermediate steps the samples lie on the curve that supports the data, including between the training points, so the model represents the curve and not only the four points. Second, the departure from this behavior is continuous: probability mass leaves the regions between the training points and accumulates around them progressively, with no abrupt switch. Generalization and memorization therefore lie on a single continuum.
+Two observations follow from the figure. First, at intermediate steps the samples lie on the curve that supports the data, including between the training points, so the model represents the curve and not only the four points. Second, the departure from this behavior is continuous: probability mass leaves the regions between the training points and accumulates around them progressively, with no abrupt switch. Over the course of training, generalization and memorization therefore lie on a single continuum. This is compatible with the result of Yoon et al., which concerns the final model as a function of data size and capacity: the experiment here holds both fixed and varies only the training time.
 
 The curve in this example is an instance of a data manifold. The next section makes this notion precise and uses it to explain why the intermediate samples are novel.
 
@@ -132,7 +134,7 @@ $$
 
 where $$\pi_{\mathcal{M}}$$ denotes the orthogonal projection onto $$\mathcal{M}$$. [Stanczuk et al. (2024)](https://proceedings.mlr.press/v235/stanczuk24a.html) prove that, as the noise level decreases, the score points toward the manifold, so that it approximates the normal space of $$\mathcal{M}$$. By Tweedie's formula, $$\nabla_x \log p_\sigma(x) = (D(x, \sigma) - x)/\sigma^2$$, so this is equivalent to $$D(x, \sigma) \approx \pi_{\mathcal{M}}(x)$$. The correction $$D(x, \sigma) - x$$ is then normal to the manifold: the denoiser removes the normal component of the noise and leaves the tangential component unchanged. This agrees with [Kadkhodaie et al. (2024)](https://arxiv.org/abs/2310.02557), who observe that for small noise an optimal denoiser projects a noisy image onto the tangent space of the manifold.
 
-The same approximation determines the Jacobian $$J(x) = \partial D(x, \sigma) / \partial x$$. The map $$\pi_{\mathcal{M}}$$ is locally the identity along tangent directions and constant along normal directions, so $$J(x)$$ approximates the orthogonal projector onto the tangent space $$T_{x_0}\mathcal{M}$$. It is therefore symmetric, with $$d$$ eigenvalues equal to $$1$$ (directions along the manifold) and the remaining $$D - d$$ eigenvalues equal to $$0$$ (normal directions).
+The same approximation determines the Jacobian $$J(x) = \partial D(x, \sigma) / \partial x$$. The map $$\pi_{\mathcal{M}}$$ is locally the identity along tangent directions and constant along normal directions, so $$J(x)$$ approximates the orthogonal projector onto the tangent space $$T_{x_0}\mathcal{M}$$. It should therefore be symmetric, with $$d$$ eigenvalues equal to $$1$$ (directions along the manifold) and the remaining $$D - d$$ eigenvalues equal to $$0$$ (normal directions).
 
 The memorizing solution behaves differently. For $$D^\star$$, the Jacobian is the posterior covariance of the training points divided by $$\sigma^2$$,
 
