@@ -1,7 +1,7 @@
 ---
 layout: post
-title: "Notes on Distillation, and an Idea Using Gromov-Wasserstein"
-date: 2026-11-29 10:00:00
+title: "Knowledge Distillation"
+date: 2026-07-03 16:54:23
 description: Notes on distillation, from soft labels to on-policy distillation, plus an idea using Gromov-Wasserstein distance.
 categories: AI
 giscus_comments: true
